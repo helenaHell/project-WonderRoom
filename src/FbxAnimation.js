@@ -2,8 +2,33 @@ import * as THREE from "three";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
+/*
+const toonGradient = new THREE.DataTexture(
+  new Uint8Array([
+    0, 0, 0,          // shadow
+    90, 90, 90,       // midtone
+    255, 255, 255,    // lit
+  ]),
+  3,
+  1,
+  THREE.RGBFormat,
+);
+toonGradient.magFilter = THREE.NearestFilter;
+toonGradient.minFilter = THREE.NearestFilter;
+toonGradient.generateMipmaps = false;
+toonGradient.needsUpdate = true;
+*/
+
+function makeToonMaterial(material) {
+  return new THREE.MeshToonMaterial({
+    color: material.color ?? 0xffffff,
+    map: material.map ?? null,
+    gradientMap: toonGradient,
+  });
+}
+
 export default class FbxAnimation {
-  constructor({ file, color, path = "fbx/", x = 0, z = 0, scale = 0.01 }) {
+  constructor({ file, color, path = "fbx/", x = 0, z = 0, scale = 1 }) {
     this.group = new THREE.Group();
     this.group.position.set(x, 0, z);
     this.mixer = null;
@@ -24,9 +49,14 @@ export default class FbxAnimation {
       object.scale.setScalar(scale);
       object.traverse((child) => {
         if (!child.isMesh) return;
+
+        /*
+        child.material = Array.isArray(child.material)
+          ? child.material.map(makeToonMaterial)
+          : makeToonMaterial(child.material);
+*/
         child.castShadow = true;
         child.receiveShadow = true;
-       // if (color) child.material.color.set(color);
       });
       this.group.add(object);
 

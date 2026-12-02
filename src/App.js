@@ -93,7 +93,7 @@ export default class App {
         x: 1.6,
         z: 0.8,
         y: 0,
-        file: "test_Rubix.glb",
+        file: "Wifi.glb",
         scale: 1,
       },
 
@@ -103,10 +103,10 @@ export default class App {
         x: 0,
         z: 3,
         y: 2,
-        file: "Puces.glb",
+        file: "Buggs.glb",
         scale: 1,
 
-        rotationY: Math.PI,
+        
       },
 
       {
@@ -115,7 +115,7 @@ export default class App {
         x: 0,
         z: 2,
         y: 2,
-        file: "Silly_Dancing.fbx",
+        file: "",
       },
     ];
     this.stations = configs.map((config) => ({
@@ -196,8 +196,8 @@ export default class App {
       station.animation = new FbxAnimation({
         file: station.file,
         color: station.color,
-        x: station.x,
-        z: -0.5,
+        x: 0,
+        z: 0,
         scale: station.scale,
       });
       if (station.rotationY !== undefined) {
@@ -215,7 +215,7 @@ export default class App {
   }
 
   createLights() {
-    const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
+    const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", '1.7');
     const sunlight = new THREE.DirectionalLight("#ffe9cf", 1.8);
     sunlight.position.set(-3, 7, 5);
     sunlight.castShadow = true;
