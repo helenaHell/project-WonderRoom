@@ -34,6 +34,7 @@ export default class App {
       orange: { background: "#ead1bc", floor: "#c46d3b" },
       pink: { background: "#e8cad7", floor: "#b85c84" },
       green: { background: "#c5dbc4", floor: "#568f5b" },
+
       blue: { background: "#adc5d7", floor: "#567b8f" },
     };
     const params = new URLSearchParams(window.location.search);
@@ -104,6 +105,8 @@ export default class App {
         y: 2,
         file: "Puces.glb",
         scale: 1,
+
+        rotationY: Math.PI,
       },
 
       {
@@ -130,10 +133,10 @@ export default class App {
 
     this.floor = new THREE.Group();
     // Rotation de 180° autour de l'axe vertical (Y). Math.PI radians = 180°.
-    this.floor.rotation.y = Math.PI;
+    // this.floor.rotation.y = Math.PI;
     this.scene.add(this.floor);
 
-    new GLTFLoader().setPath("fbx/").load("Static-floor.glb", (gltf) => {
+    new GLTFLoader().setPath("fbx/").load("goodFloor.glb", (gltf) => {
       gltf.scene.traverse((child) => {
         if (!child.isMesh) return;
         child.receiveShadow = true;
@@ -197,6 +200,9 @@ export default class App {
         z: -0.5,
         scale: station.scale,
       });
+      if (station.rotationY !== undefined) {
+        station.animation.group.rotation.y = station.rotationY;
+      }
       this.scene.add(station.animation.group);
     }
   }
