@@ -93,11 +93,7 @@ export default class App {
         x: 1.6,
         z: 0.8,
         y: 0,
-<<<<<<< HEAD
         file: "anime01.glb",
-=======
-        file: "Wifi.glb",
->>>>>>> 0324656633e33f85f88c3f1e33e7e9b991eb1c16
         scale: 1,
       },
 
