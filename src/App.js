@@ -4,6 +4,13 @@ import Button3D from "./Button3D.js";
 import FbxAnimation from "./FbxAnimation.js";
 import RemoteControl from "./RemoteControl.js";
 import BtnClass from "./BtnClass.js";
+//ANIMATIONS
+import Cables from "./Animations/Cables.js";
+import Carte from "./Animations/Carte.js";
+import Smiley from "./Animations/Smiley.js";
+import Tetris from "./Animations/Tetris.js";
+import Wifi from "./Animations/Wifi.js";
+import Buggs from "./Animations/Buggs.js";
 
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // import FloorTexture from "./FloorTexture.js";
@@ -36,6 +43,8 @@ export default class App {
       green: { background: "#c5dbc4", floor: "#568f5b" },
 
       blue: { background: "#adc5d7", floor: "#567b8f" },
+      black: { background: "#292929", floor: "#000000" },
+      red: { background: "#ea8484", floor: "#9e0e0e" },
     };
     const params = new URLSearchParams(window.location.search);
     let color = params.get("color")?.toLowerCase();
@@ -100,20 +109,41 @@ export default class App {
       {
         id: "green",
         color: "#7ec96a",
-        x: 0,
-        z: 3,
+        x: -1,
+        z: 5,
         y: 2,
         file: "Buggs.glb",
         scale: 1,
       },
 
       {
+        id: "black",
+        color: "#000000",
+        x: 2,
+        z: 5,
+        y: 0,
+        file: "Buggs.glb",
+        scale: 1,
+      },
+
+      {
         id: "blue",
-        color: "#6ab3c9",
+        color: "#004cff",
+        x: 1,
+        z: 5,
+        y: 0,
+        file: "Wifi.glb",
+        scale: 1,
+      },
+
+      {
+        id: "red",
+        color: "#ff0000",
         x: 0,
-        z: 2,
-        y: 2,
-        file: "",
+        z: 5,
+        y: 0,
+        file: "anim_carte.glb",
+        scale: 1,
       },
     ];
     this.stations = configs.map((config) => ({
@@ -190,19 +220,98 @@ export default class App {
   }
 
   createAnimations() {
-    for (const station of this.stations) {
-      station.animation = new FbxAnimation({
-        file: station.file,
-        color: station.color,
-        x: 0,
-        z: 0,
-        scale: station.scale,
-      });
-      if (station.rotationY !== undefined) {
-        station.animation.group.rotation.y = station.rotationY;
+    for (let i = 0; i < 6; i++) {
+      if (i == 0) {
+        this.stations[i].animation = new Buggs({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
       }
-      this.scene.add(station.animation.group);
+
+      if (i == 1) {
+        this.stations[i].animation = new Cables({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
+      }
+
+      if (i == 2) {
+        this.stations[i].animation = new Carte({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
+      }
+      if (i == 3) {
+        this.stations[i].animation = new Smiley({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
+      }
+      if (i == 4) {
+        this.stations[i].animation = new Tetris({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
+      }
+      if (i == 5) {
+        this.stations[i].animation = new Wifi({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
+      }
+
+      if (this.stations[i] && this.stations[i].animation) {
+        if (this.stations[i].rotationY !== undefined) {
+          this.stations[i].animation.group.rotation.y =
+            this.stations[i].rotationY;
+        }
+        this.scene.add(this.stations[i].animation.group);
+      }
     }
+
+    // for (const station of this.stations) {
+    //   if (station.id == "green") {
+    //     station.animation = new Buggs({
+    //       file: station.file,
+    //       color: station.color,
+    //       x: 0,
+    //       z: 0,
+    //       scale: station.scale,
+    //     });
+    //   } else {
+    //     // pas d'animation pour le bouton bleu
+
+    //     station.animation = new FbxAnimation({
+    //       file: station.file,
+    //       color: station.color,
+    //       x: 0,
+    //       z: 0,
+    //       scale: station.scale,
+    //     });
+    //   }
+    //   if (station.rotationY !== undefined) {
+    //     station.animation.group.rotation.y = station.rotationY;
+    //   }
+    //   this.scene.add(station.animation.group);
+    // }
   }
 
   createRemoteControl() {
@@ -275,7 +384,7 @@ export default class App {
         : null;
       const shouldPlay = senderCommand?.position === "down";
 
-      station.animation.setPlaying(shouldPlay);
+      if (station.animation) station.animation.setPlaying(shouldPlay);
     }
   }
 
@@ -285,7 +394,7 @@ export default class App {
     this.lastFrame = now;
 
     for (const station of this.stations) {
-      station.animation.update(delta);
+      if (station.animation) station.animation.update(delta);
     }
   }
 
