@@ -28,13 +28,25 @@ function makeToonMaterial(material) {
 }
 
 export default class FbxAnimation {
-  constructor({ file, color, path = "fbx/", x = 0, z = 0, scale = 1 }) {
+  constructor({
+    file,
+    color,
+    path = "fbx/",
+    x = 0,
+    z = 0,
+    scale = 1,
+    fadeMaterialName = null,
+  }) {
     this.group = new THREE.Group();
     this.group.position.set(x, 0, z);
     this.mixer = null;
     this.action = null;
     this.playing = false;
     this.disposed = false;
+    this.fadeMaterialName = fadeMaterialName;
+    this.fadeMaterial = null;
+    this.originalMaterialColor = null;
+    this.mutedMaterialColor = null;
 
     // Choix du loader selon l'extension : .glb/.gltf ou .fbx.
     const isGltf = /\.(glb|gltf)$/i.test(file);
@@ -49,6 +61,33 @@ export default class FbxAnimation {
       object.scale.setScalar(scale);
       object.traverse((child) => {
         if (!child.isMesh) return;
+
+        const materials = Array.isArray(child.material)
+          ? child.material
+          : [child.material];
+        for (const material of materials) {
+          if (
+            material.name !== this.fadeMaterialName ||
+            !material.color ||
+            this.fadeMaterial
+          ) {
+            continue;
+          }
+
+          this.fadeMaterial = material;
+          this.originalMaterialColor = material.color.clone();
+
+          const hsl = {};
+          this.originalMaterialColor.getHSL(hsl);
+          this.mutedMaterialColor = new THREE.Color().setHSL(
+            hsl.h,
+            hsl.s * 0.25,
+            hsl.l,
+          );
+          material.color.copy(
+            this.playing ? this.originalMaterialColor : this.mutedMaterialColor,
+          );
+        }
 
         /*
         child.material = Array.isArray(child.material)
@@ -85,6 +124,27 @@ export default class FbxAnimation {
   update(delta) {
     if (this.mixer && this.playing) {
       this.mixer.update(delta);
+    }
+
+    if (
+      this.fadeMaterial &&
+      this.originalMaterialColor &&
+      this.mutedMaterialColor
+    ) {
+      const target = this.playing
+        ? this.originalMaterialColor
+        : this.mutedMaterialColor;
+      const currentColor = this.fadeMaterial.color;
+      currentColor.lerp(target, 1 - Math.exp(-8 * delta));
+
+      if (
+        Math.abs(currentColor.r - target.r) +
+          Math.abs(currentColor.g - target.g) +
+          Math.abs(currentColor.b - target.b) <
+        0.001
+      ) {
+        currentColor.copy(target);
+      }
     }
   }
 

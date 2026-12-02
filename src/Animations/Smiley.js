@@ -12,6 +12,7 @@ export default class Smiley extends FbxAnimation {
       scale: 1,
       button: null,
       animation: null,
+      fadeMaterialName: "",
     });
     console.log("smiley initialisé");
   }

@@ -12,6 +12,7 @@ export default class Buggs extends FbxAnimation {
       scale: 1,
       button: null,
       animation: null,
+      fadeMaterialName: "green",
     });
     console.log("Buggs initialisé");
   }

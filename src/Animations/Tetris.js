@@ -12,6 +12,7 @@ export default class Tetris extends FbxAnimation {
       scale: 1,
       button: null,
       animation: null,
+      fadeMaterialName: "",
     });
     console.log("Tetris initialisé");
   }
