@@ -93,7 +93,7 @@ export default class App {
         x: 1.6,
         z: 0.8,
         y: 0,
-        file: "test_Rubix.glb",
+        file: "anime01.glb",
         scale: 1,
       },
 
