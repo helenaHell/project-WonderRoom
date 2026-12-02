@@ -4,7 +4,7 @@ export default class Wifi extends FbxAnimation {
   constructor({ file, color, path = "fbx/", x = 0, z = 0, scale = 1 }) {
     super({
       id: "red",
-      color: "#e88b35",
+      color: "#fa1111",
       x: 0,
       z: 0,
       y: 0,
@@ -12,6 +12,7 @@ export default class Wifi extends FbxAnimation {
       scale: 1,
       button: null,
       animation: null,
+      fadeMaterialName: "red",
     });
     console.log("Buggs initialisé");
   }
