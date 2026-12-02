@@ -9,7 +9,14 @@ class FirebaseConfig {
   constructor() {
     // Configuration Firebase
     this.config = {
-
+      apiKey: "AIzaSyBDVhmPQiluD-bMiW2Hvm0NgicCUjTonag",
+      authDomain: "sb-wonderroom2026.firebaseapp.com",
+      databaseURL:
+        "https://sb-wonderroom2026-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "sb-wonderroom2026",
+      storageBucket: "sb-wonderroom2026.firebasestorage.app",
+      messagingSenderId: "564980298406",
+      appId: "1:564980298406:web:0106c475c6603f967bfa67",
     };
 
     // Initialisation de Firebase
@@ -27,9 +34,7 @@ class FirebaseConfig {
    */
   sendData(path, data) {
     const reference = ref(this.database, path);
-    return set(reference, data).catch((error) => {
-      console.error("Erreur lors de l'envoi Firebase :", error);
-    });
+    set(reference, data);
   }
 
   /**

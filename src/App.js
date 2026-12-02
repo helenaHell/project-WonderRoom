@@ -1,104 +1,384 @@
-import FirebaseConfig from "../config/firebaseConfig.js";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import Button3D from "./Button3D.js";
+import FbxAnimation from "./FbxAnimation.js";
+import RemoteControl from "./RemoteControl.js";
+import BtnClass from "./BtnClass.js";
 
-/**
- * Classe principale de l'application
- * Gère l'interface utilisateur et les interactions avec Firebase
- */
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+// import FloorTexture from "./FloorTexture.js";
+
 export default class App {
-  /**
-   * Initialise l'application
-   * Crée un identifiant unique, configure l'interface et initialise les écouteurs
-   */
   constructor() {
-    console.log("Application initialisée");
-
-    // Définir un UID aléatoire pour cette instance
-    FirebaseConfig.sourceUID =
-      "user" + Math.random().toString(36).replace(".", "");
-
-    // Créer et ajouter le bouton au document
-    this.creerBoutonMessage();
-
-    // Envoyer des données initiales
-    // this.envoyerMessage("Bonjour de " + FirebaseConfig.UID);
-
-    // Écouter les messages
-    this.ecouterMessages();
+    this.readUrlParams();
+    this.createScene();
+    this.createCamera();
+    this.createRenderer();
+    this.createStations();
+    this.createFloor();
+    this.createButtons();
+    this.createAnimations();
+    this.createRemoteControl();
+    this.lastFrame = performance.now();
+    this.createLights();
+    this.createControls();
+    this.setupEvents();
+    this.resize();
+    this.startAnimation();
+    this.btnLoader();
   }
 
-  /**
-   * Crée et configure le bouton d'envoi de message
-   * Ajoute un gestionnaire d'événements pour l'envoi de messages aléatoires
-   */
-  creerBoutonMessage() {
-    const bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.textContent = "Envoyer un message aléatoire";
-    bouton.addEventListener("click", () => {
-      // Liste des messages possibles
-      const messagesAleatoires = [
-        "Bonjour !",
-        "Comment ça va ?",
-        "Il fait beau aujourd'hui",
-        "Firebase est génial",
-        "Message aléatoire en approche",
-      ];
-      // Sélection aléatoire d'un message
-      const messageAleatoire =
-        messagesAleatoires[
-          Math.floor(Math.random() * messagesAleatoires.length)
-        ];
-      this.envoyerMessage(messageAleatoire);
+  readUrlParams() {
+    // Lecture du paramètre ?color=... comme identifiant unique de la scène.
+    const themes = {
+      orange: { background: "#ead1bc", floor: "#c46d3b" },
+      pink: { background: "#e8cad7", floor: "#b85c84" },
+      green: { background: "#c5dbc4", floor: "#568f5b" },
+      blue: { background: "#adc5d7", floor: "#567b8f" },
+    };
+    const params = new URLSearchParams(window.location.search);
+    let color = params.get("color")?.toLowerCase();
+
+    // Si aucune couleur valide n'est présente dans l'URL, on en ajoute une automatiquement.
+    if (!Object.hasOwn(themes, color)) {
+      const colors = Object.keys(themes);
+      color = colors[Math.floor(Math.random() * colors.length)];
+      params.set("color", color);
+      window.history.replaceState(null, "", `?${params.toString()}`);
+    }
+
+    this.sceneId = color;
+    this.userName = params.get("name") || "ecal-mid2";
+    this.theme = themes[color];
+  }
+
+  createScene() {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(this.theme.background);
+    document.documentElement.style.backgroundColor = this.theme.background;
+    document.body.style.backgroundColor = this.theme.background;
+  }
+
+  createCamera() {
+    this.camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
+    this.camera.position.set(8, 9, 8);
+    this.camera.lookAt(0, 0, 0);
+  }
+
+  createRenderer() {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    document.body.appendChild(this.renderer.domElement);
+  }
+
+  createStations() {
+    // Chaque station associe un identifiant de couleur, un bouton et son animation FBX.
+    const configs = [
+      {
+        id: "orange",
+        color: "#e88b35",
+        x: -0.6,
+        z: 0.8,
+        y: 0,
+        file: "Hip_Hop_Dancing.fbx",
+      },
+
+      {
+        id: "pink",
+        color: "#f078a8",
+        x: 1.6,
+        z: 0.8,
+        y: 0,
+        file: "Hip_Hop_Dancing2.fbx",
+      },
+      // Le .glb est déjà en mètres : scale 1 au lieu de 0.01 (Mixamo).
+      {
+        id: "green",
+        color: "#7ec96a",
+        x: 0,
+        z: 3,
+        y: 2,
+        file: "test-Rubix.glb",
+        scale: 1,
+      },
+
+      {
+        id: "blue",
+        color: "#6ab3c9",
+        x: 0,
+        z: 2,
+        y: 2,
+        file: "Silly_Dancing.fbx",
+      },
+    ];
+    this.stations = configs.map((config) => ({
+      ...config,
+      button: null,
+      animation: null,
+    }));
+  }
+
+  createFloor() {
+    const size = 7;
+    const thickness = 0.24;
+    this.floorSize = size;
+    this.floorThickness = thickness;
+
+    this.floor = new THREE.Group();
+    // Rotation de 180° autour de l'axe vertical (Y). Math.PI radians = 180°.
+    this.floor.rotation.y = Math.PI;
+    this.scene.add(this.floor);
+
+    new GLTFLoader().setPath("fbx/").load("Static-floor.glb", (gltf) => {
+      gltf.scene.traverse((child) => {
+        if (!child.isMesh) return;
+        child.receiveShadow = true;
+
+        // Optionnel : teinter avec la couleur du thème (?color=...).
+        // Supprime cette ligne pour garder les matériaux de Blender.
+        // child.material.color.set(this.theme.floor);
+      });
+      this.floor.add(gltf.scene);
     });
-
-    this.bouton = bouton;
-    const conteneur = document.getElementById("controls") ?? document.body;
-    conteneur.appendChild(bouton);
   }
 
-  /**
-   * Envoie un message à la base de données Firebase
-   * @param {string} message - Le message à envoyer
-   */
-  envoyerMessage(message) {
-    // Envoyer un message au chemin 'messages' avec horodatage
-    FirebaseConfig.sendData(`messages/${FirebaseConfig.UID}`, {
-      message: message,
-      timestamp: Date.now(),
+  // const geometry = new THREE.BoxGeometry(size, thickness, size);
+  // this.floorTexture = new FloorTexture(
+  //   this.renderer.capabilities.getMaxAnisotropy(),
+  // );
+  // const material = new THREE.MeshStandardMaterial({
+  //   color: this.theme.floor,
+  //   map: this.floorTexture,
+  //   bumpMap: this.floorTexture,
+  //   bumpScale: 0.025,
+  //   roughness: 0.95,
+  //   metalness: 0,
+  // });
+
+  // this.floor = new THREE.Mesh(geometry, material);
+  // // La face supérieure reste à y = 0, quelle que soit l'épaisseur.
+  // this.floor.position.y = -thickness / 2;
+  // this.floor.receiveShadow = true;
+  // this.scene.add(this.floor);
+  // }
+
+  createButtons() {
+    const width = this.floorSize;
+    const height = this.floorThickness;
+    // const z = -width / 2 + 0.4 + width / 6 / 2;
+    for (const station of this.stations) {
+      station.button = new Button3D({
+        size: width / 10,
+        height,
+        mode: "toggle",
+        color: station.color,
+        camera: this.camera,
+        domElement: this.renderer.domElement,
+      });
+      station.button.mesh.castShadow = true;
+      station.button.mesh.receiveShadow = true;
+      station.button.mesh.position.x = station.x;
+      station.button.mesh.position.z = station.z;
+      station.button.mesh.position.y = station.y;
+      this.scene.add(station.button.mesh);
+    }
+  }
+
+  createAnimations() {
+    for (const station of this.stations) {
+      station.animation = new FbxAnimation({
+        file: station.file,
+        color: station.color,
+        x: station.x,
+        z: -0.5,
+        scale: station.scale,
+      });
+      this.scene.add(station.animation.group);
+    }
+  }
+
+  createRemoteControl() {
+    this.remoteControl = new RemoteControl(this.sceneId, this.userName);
+    this.remoteControl.listen((connections) => {
+      this.handleRemoteUpdate(connections);
     });
   }
 
-  /**
-   * Configure l'écouteur pour les messages entrants
-   * Affiche les messages reçus dans la console et dans la zone de texte
-   */
-  ecouterMessages() {
-    // Écouter tous les messages
-    this.unsubscribe = FirebaseConfig.listenToData("messages", (data) => {
-      const zoneMessages = document.getElementById("zoneMessages");
-      if (!zoneMessages) return;
+  createLights() {
+    const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", 1.7);
+    const sunlight = new THREE.DirectionalLight("#ffe9cf", 1.8);
+    sunlight.position.set(-3, 7, 5);
+    sunlight.castShadow = true;
+    sunlight.shadow.mapSize.set(1024, 1024);
+    sunlight.shadow.camera.left = -4;
+    sunlight.shadow.camera.right = 4;
+    sunlight.shadow.camera.top = 4;
+    sunlight.shadow.camera.bottom = -4;
+    sunlight.shadow.radius = 4;
+    sunlight.shadow.intensity = 0.45;
+    this.scene.add(ambient, sunlight);
+  }
 
-      zoneMessages.value = "";
+  createControls() {
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableRotate = false;
+    this.controls.enablePan = false;
+    this.controls.enableZoom = true;
+    this.controls.minZoom = 0.6;
+    this.controls.maxZoom = 3;
+    this.controls.zoomSpeed = 0.8;
+    this.controls.update();
+  }
 
-      if (data) {
-        console.log("Données reçues:", data);
-        // Traitement et affichage des messages reçus
-        Object.entries(data).forEach(([uid, messageData]) => {
-          if (!messageData || typeof messageData.message !== "string") return;
-          const heure = messageData.timestamp
-            ? new Date(messageData.timestamp).toLocaleTimeString("fr-FR")
-            : new Date().toLocaleTimeString("fr-FR");
-          zoneMessages.value += `[${heure}] ${uid}: ${messageData.message}\n`;
-        });
+  setupEvents() {
+    this.onResize = this.resize.bind(this);
+    window.addEventListener("resize", this.onResize);
+    this.onButtonClick = this.handleButtonClick.bind(this);
+    for (const station of this.stations) {
+      station.button.addEventListener("button-click", this.onButtonClick);
+    }
+  }
+
+  handleButtonClick(event) {
+    console.log("Button clicked", event.detail);
+    const station = this.stations.find((s) => s.button === event.detail.button);
+    if (!station) return;
+
+    // Comportement par défaut commenté : l'animation locale n'est plus lancée directement.
+    station.animation.setPlaying(event.detail.active);
+
+    this.remoteControl.send(station.id, event.detail.active);
+  }
+
+  handleRemoteUpdate(connections) {
+    const ownConnections = this.sceneId ? connections[this.sceneId] : null;
+
+    for (const station of this.stations) {
+      // En mode toggle, garder chaque bouton synchronisé avec son entrée Firebase.
+      if (this.sceneId && station.button.mode === "toggle") {
+        station.button.active =
+          ownConnections?.[station.id]?.position === "down";
       }
-    });
+
+      // Si la scène `station.id` maintient son bouton `this.sceneId` enfoncé,
+      // l'animation de la couleur `station.id` s'active sur notre plateforme.
+      const senderCommand = this.sceneId
+        ? connections[station.id]?.[this.sceneId]
+        : null;
+      const shouldPlay = senderCommand?.position === "down";
+
+      station.animation.setPlaying(shouldPlay);
+    }
   }
 
-  /**
-   * Nettoie l'écouteur Firebase et le bouton lors du rechargement à chaud (HMR)
-   */
-  dispose() {
-    this.unsubscribe?.();
-    this.bouton?.remove();
+  updateAnimations() {
+    const now = performance.now();
+    const delta = Math.min((now - this.lastFrame) / 1000, 0.05);
+    this.lastFrame = now;
+
+    for (const station of this.stations) {
+      station.animation.update(delta);
+    }
   }
+
+  resize() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const aspect = width / height;
+    // Garder le carré entier visible, même dans une fenêtre verticale.
+    const halfHeight = 5 / Math.min(aspect, 1);
+    this.camera.left = -halfHeight * aspect;
+    this.camera.right = halfHeight * aspect;
+    this.camera.top = halfHeight;
+    this.camera.bottom = -halfHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height);
+  }
+
+  startAnimation() {
+    this.renderer.setAnimationLoop(this.render.bind(this));
+  }
+
+  render() {
+    this.controls.update();
+    for (const station of this.stations) station.button.update();
+    this.switchBtn?.update(); // undefined tant que le GLB n'est pas chargé
+    this.updateAnimations();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose() {
+    window.removeEventListener("resize", this.onResize);
+    this.renderer.setAnimationLoop(null);
+    this.remoteControl.dispose();
+    this.controls.dispose();
+    for (const station of this.stations) {
+      station.button.removeEventListener("button-click", this.onButtonClick);
+      station.button.dispose();
+      station.animation.dispose();
+    }
+    // this.floor.geometry.dispose();
+    // this.floor.material.dispose();
+    // this.floorTexture.dispose();
+
+    this.floor.traverse((child) => {
+      if (!child.isMesh) return;
+      child.geometry.dispose();
+      child.material.dispose();
+    });
+
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+
+  btnLoader() {
+    new GLTFLoader().load(
+      "fbx/switchBTN.glb",
+      (gltf) => {
+        const model = gltf.scene;
+        model.scale.setScalar(10);
+        // Le matériau s'applique sur chaque mesh, pas sur la scène.
+        model.traverse((child) => {
+          if (!child.isMesh) return;
+          child.material = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+          child.castShadow = true;
+          child.receiveShadow = true;
+        });
+        this.scene.add(model);
+        this.switchBtn = new BtnClass({
+          model,
+          mode: "toggle", // reste enfoncé après un clic, remonte au clic suivant
+          color: "#00ff00",
+          camera: this.camera,
+          domElement: this.renderer.domElement,
+        });
+      },
+      undefined,
+      (error) => console.error(`Erreur de chargement switchBTN.glb`, error),
+    );
+  }
+
+  /*gltfModelLoader(path, scale) {
+    // load() est asynchrone : le modèle n'existe que dans le callback.
+    new GLTFLoader().load(
+      path,
+      (gltf) => {
+        const model = gltf.scene;
+        model.scale.setScalar(scale);
+        // Le matériau s'applique sur chaque mesh, pas sur la scène.
+        model.traverse((child) => {
+          if (!child.isMesh) return;
+          child.material = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+          child.castShadow = true;
+          child.receiveShadow = true;
+        });
+        this.scene.add(model);
+        return model;
+      },
+      undefined,
+      (error) => console.error(`Erreur de chargement ${path}`, error),
+    );
+  }*/
 }
