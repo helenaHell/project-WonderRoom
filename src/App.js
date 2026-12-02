@@ -83,7 +83,7 @@ export default class App {
         x: -0.6,
         z: 0.8,
         y: 0,
-        file: "test_Rubix.glb",
+        file: "anim_carte.glb",
         scale: 1,
       },
 
@@ -105,8 +105,6 @@ export default class App {
         y: 2,
         file: "Buggs.glb",
         scale: 1,
-
-        
       },
 
       {
@@ -215,7 +213,7 @@ export default class App {
   }
 
   createLights() {
-    const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", '1.7');
+    const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", "1.7");
     const sunlight = new THREE.DirectionalLight("#ffe9cf", 1.8);
     sunlight.position.set(-3, 7, 5);
     sunlight.castShadow = true;
