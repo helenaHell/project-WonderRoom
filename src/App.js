@@ -82,7 +82,8 @@ export default class App {
         x: -0.6,
         z: 0.8,
         y: 0,
-        file: "Hip_Hop_Dancing.fbx",
+        file: "test_Rubix.glb",
+        scale: 1,
       },
 
       {
@@ -91,9 +92,10 @@ export default class App {
         x: 1.6,
         z: 0.8,
         y: 0,
-        file: "Hip_Hop_Dancing2.fbx",
+        file: "test_Rubix.glb",
+        scale: 1,
       },
-      // Le .glb est déjà en mètres : scale 1 au lieu de 0.01 (Mixamo).
+
       {
         id: "green",
         color: "#7ec96a",
