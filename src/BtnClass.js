@@ -3,7 +3,7 @@ import Button3D from "./Button3D.js";
 
 export default class BtnClass extends Button3D {
   // options : { model, camera, domElement, color, mode, pressAngle }
-  constructor({ model, pressAngle = 5, ...options }) {
+  constructor({ model, pressAngle = 30 * (Math.PI / 180), ...options }) {
     // On transmet TOUTES les options à Button3D, et le modèle comme mesh.
     // Ainsi this.camera, this.domElement, this.colors, this.mode, this.raycaster,
     // this.pressed, this.active, this.pointerEvent… existent tous ici.
@@ -22,7 +22,7 @@ export default class BtnClass extends Button3D {
     const down = this.pressed || this.active || now < this.releaseAt;
     this.mesh.rotation.x = THREE.MathUtils.damp(
       this.mesh.rotation.x,
-      this.restY - (down ? this.pressDepth : 0),
+      down ? this.pressAngle : 0,
       300,
       delta,
     );
