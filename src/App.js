@@ -99,10 +99,10 @@ export default class App {
       {
         id: "pink",
         color: "#f078a8",
-        x: 1.6,
-        z: 0.8,
+        x: 0,
+        z: 0,
         y: 0,
-        file: "anime01.glb",
+        file: "TetrisAnim.glb",
         scale: 1,
       },
 
@@ -221,36 +221,8 @@ export default class App {
 
   createAnimations() {
     for (let i = 0; i < 6; i++) {
+      // ORANGE
       if (i == 0) {
-        this.stations[i].animation = new Buggs({
-          file: this.stations[i].file,
-          color: this.stations[i].color,
-          x: this.stations[i].x,
-          z: this.stations[i].z,
-          scale: this.stations[i].scale,
-        });
-      }
-
-      if (i == 1) {
-        this.stations[i].animation = new Cables({
-          file: this.stations[i].file,
-          color: this.stations[i].color,
-          x: this.stations[i].x,
-          z: this.stations[i].z,
-          scale: this.stations[i].scale,
-        });
-      }
-
-      if (i == 2) {
-        this.stations[i].animation = new Carte({
-          file: this.stations[i].file,
-          color: this.stations[i].color,
-          x: this.stations[i].x,
-          z: this.stations[i].z,
-          scale: this.stations[i].scale,
-        });
-      }
-      if (i == 3) {
         this.stations[i].animation = new Smiley({
           file: this.stations[i].file,
           color: this.stations[i].color,
@@ -259,7 +231,8 @@ export default class App {
           scale: this.stations[i].scale,
         });
       }
-      if (i == 4) {
+      //PINK btn
+      if (i == 1) {
         this.stations[i].animation = new Tetris({
           file: this.stations[i].file,
           color: this.stations[i].color,
@@ -268,6 +241,37 @@ export default class App {
           scale: this.stations[i].scale,
         });
       }
+      //GREEN btn
+      if (i == 2) {
+        this.stations[i].animation = new Buggs({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
+      }
+      //BLACK btn
+      if (i == 3) {
+        this.stations[i].animation = new Cables({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
+      }
+      //Blue BTN
+      if (i == 4) {
+        this.stations[i].animation = new Carte({
+          file: this.stations[i].file,
+          color: this.stations[i].color,
+          x: this.stations[i].x,
+          z: this.stations[i].z,
+          scale: this.stations[i].scale,
+        });
+      }
+      // red BTN
       if (i == 5) {
         this.stations[i].animation = new Wifi({
           file: this.stations[i].file,

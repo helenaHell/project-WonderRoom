@@ -8,7 +8,7 @@ export default class Cables extends FbxAnimation {
       x: 0,
       z: 0,
       y: 0,
-      file: "anime01.glb",
+      file: "Buggs.glb",
       scale: 1,
       button: null,
       animation: null,
