@@ -100,7 +100,7 @@ export default class App {
         x: 0,
         z: 3,
         y: 2,
-        file: "test-Rubix.glb",
+        file: "Puces.glb",
         scale: 1,
       },
 
