@@ -8,11 +8,11 @@ export default class Cables extends FbxAnimation {
       x: 0,
       z: 0,
       y: 0,
-      //   file: "Buggs.glb",
+      file: "Cables.glb",
       scale: 1,
       button: null,
       animation: null,
-      fadeMaterialName: "",
+      fadeMaterialName: "Cables",
     });
     console.log("Cables initialisé");
   }
