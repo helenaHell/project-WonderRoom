@@ -342,7 +342,7 @@ export default class App {
     const spotLight = new THREE.SpotLight(0xffffff);
     spotLight.position.set(0, 5, 0);
     spotLight.intensity = 50;
-    spotLight.angle = Math.PI / 4.5;
+    spotLight.angle = Math.PI / 4.3;
     spotLight.castShadow = true;
     spotLight.shadow.mapSize.set(1024, 1024);
     spotLight.shadow.camera.near = 0.1;
