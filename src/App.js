@@ -24,6 +24,7 @@ export default class App {
     this.createStations();
     this.createFloor();
     this.createButtons();
+    this.btnLoader();
     this.createAnimations();
     this.createRemoteControl();
     this.lastFrame = performance.now();
@@ -32,7 +33,6 @@ export default class App {
     this.setupEvents();
     this.resize();
     this.startAnimation();
-    this.btnLoader();
   }
 
   readUrlParams() {
@@ -352,12 +352,21 @@ export default class App {
   }
 
   setupEvents() {
+    // par sécurité, enlever les anciens écouteurs d'événements avant d'en ajouter de nouveaux.
+    for (const station of this.stations) {
+      station.button.removeEventListener("button-click", this.onButtonClick);
+    }
+
     this.onResize = this.resize.bind(this);
     window.addEventListener("resize", this.onResize);
     this.onButtonClick = this.handleButtonClick.bind(this);
+    console.log(this.stations);
     for (const station of this.stations) {
       station.button.addEventListener("button-click", this.onButtonClick);
     }
+    //  ajout pour le bouton switch
+    // this.onSwitchBtnClick = this.handleButtonClick.bind(this);
+    // this.switchBtn?.addEventListener("button-click", this.onButtonClick);
   }
 
   handleButtonClick(event) {
@@ -423,7 +432,7 @@ export default class App {
   render() {
     this.controls.update();
     for (const station of this.stations) station.button.update();
-    this.switchBtn?.update(); // undefined tant que le GLB n'est pas chargé
+    // this.switchBtn?.update(); // undefined tant que le GLB n'est pas chargé
     this.updateAnimations();
     this.renderer.render(this.scene, this.camera);
   }
@@ -473,6 +482,11 @@ export default class App {
           camera: this.camera,
           domElement: this.renderer.domElement,
         });
+
+        // on remplace le bouton green de la station 2 par le switch
+        this.stations[2].button.dispose();
+        this.stations[2].button = this.switchBtn;
+        this.setupEvents(); // réinitialiser les écouteurs d'événements pour le nouveau bouton
       },
       undefined,
       (error) => console.error(`Erreur de chargement switchBTN.glb`, error),

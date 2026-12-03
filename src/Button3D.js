@@ -63,8 +63,8 @@ export default class Button3D extends EventTarget {
     }
   }
 
-  onPointerUp(event) {
-    const clicked = this.pressed && this.isHit(event);
+  onPointerUp() {
+    const clicked = this.pressed;
     this.pressed = false;
     if (!clicked) return;
 
