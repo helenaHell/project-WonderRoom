@@ -339,6 +339,9 @@ export default class App {
   }
 
   createLights() {
+    const fillLight = new THREE.HemisphereLight("#2727ce", "#130a8e", 1.5);
+    this.scene.add(fillLight);
+
     const spotLight = new THREE.SpotLight(0xffffff);
     spotLight.position.set(0, 5, 0);
     spotLight.intensity = 50;
