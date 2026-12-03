@@ -93,8 +93,9 @@ export default class App {
         x: -0.6,
         z: 0.8,
         y: 0,
-        file: "smiley.glb",
+        // file: "smiley.glb",
         scale: 1,
+        switchFile: "BTN/switchOrange.glb",
       },
 
       {
@@ -103,16 +104,17 @@ export default class App {
         x: 0,
         z: 0,
         y: 0,
-        file: "TetrisAnim.glb",
+        // file: "TetrisAnim.glb",
         scale: 1,
+        switchFile: "BTN/switchPink.glb",
       },
 
       {
         id: "green",
         color: "#7ec96a",
-        x: -1,
-        z: 5,
-        y: 2,
+        x: 0,
+        z: 0,
+        y: 0,
         file: "Buggs.glb",
         scale: 1,
         switchFile: "BTN/switchGreen.glb",
@@ -126,8 +128,9 @@ export default class App {
         x: 2,
         z: 5,
         y: 0,
-        file: "Buggs.glb",
+        // file: "Buggs.glb",
         scale: 1,
+        switchFile: "BTN/switchBlack.glb",
       },
 
       {
@@ -136,18 +139,20 @@ export default class App {
         x: 1,
         z: 5,
         y: 0,
-        file: "Wifi.glb",
+        // file: "Wifi.glb",
         scale: 1,
+        switchFile: "BTN/switchBlue.glb",
       },
 
       {
         id: "red",
         color: "#ff0000",
         x: 0,
-        z: 5,
+        z: 0,
         y: 0,
-        file: "anim_carte.glb",
+        file: "Wifi.glb",
         scale: 1,
+        switchFile: "BTN/switchRed.glb",
       },
     ];
     this.stations = configs.map((config) => ({
@@ -168,7 +173,7 @@ export default class App {
     // this.floor.rotation.y = Math.PI;
     this.scene.add(this.floor);
 
-    new GLTFLoader().setPath("fbx/").load("goodFloor.glb", (gltf) => {
+    new GLTFLoader().setPath("fbx/").load("Static-floor.glb", (gltf) => {
       gltf.scene.traverse((child) => {
         if (!child.isMesh) return;
         child.receiveShadow = true;
@@ -180,7 +185,6 @@ export default class App {
         for (const material of materials) {
           if (!material.isMeshStandardMaterial) continue;
           material.metalness = 0.3;
-
         }
         // Optionnel : teinter avec la couleur du thème (?color=...).
         // Supprime cette ligne pour garder les matériaux de Blender.
@@ -303,32 +307,6 @@ export default class App {
         this.scene.add(this.stations[i].animation.group);
       }
     }
-
-    // for (const station of this.stations) {
-    //   if (station.id == "green") {
-    //     station.animation = new Buggs({
-    //       file: station.file,
-    //       color: station.color,
-    //       x: 0,
-    //       z: 0,
-    //       scale: station.scale,
-    //     });
-    //   } else {
-    //     // pas d'animation pour le bouton bleu
-
-    //     station.animation = new FbxAnimation({
-    //       file: station.file,
-    //       color: station.color,
-    //       x: 0,
-    //       z: 0,
-    //       scale: station.scale,
-    //     });
-    //   }
-    //   if (station.rotationY !== undefined) {
-    //     station.animation.group.rotation.y = station.rotationY;
-    //   }
-    //   this.scene.add(station.animation.group);
-    // }
   }
 
   createRemoteControl() {
@@ -357,7 +335,7 @@ export default class App {
     this.scene.add(spotLight);
     this.scene.add(spotLight.target);
 
-            const pointLight = new THREE.PointLight(0xffffff);
+    const pointLight = new THREE.PointLight(0xffffff);
     pointLight.position.set(0, 3.5, 0);
     pointLight.intensity = 10;
     pointLight.angle = Math.PI / 4;

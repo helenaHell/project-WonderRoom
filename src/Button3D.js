@@ -6,7 +6,6 @@ export default class Button3D extends EventTarget {
     size = 1,
     height = 0.1,
     mesh = null, // objet 3D existant (ex. modèle GLB) à utiliser à la place de la boîte
-
     camera,
     domElement,
     mode = "momentary",
