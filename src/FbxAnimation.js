@@ -81,7 +81,7 @@ export default class FbxAnimation {
           this.originalMaterialColor.getHSL(hsl);
           this.mutedMaterialColor = new THREE.Color().setHSL(
             hsl.h,
-            hsl.s * 0.25,
+            hsl.s * 0,
             hsl.l,
           );
           material.color.copy(

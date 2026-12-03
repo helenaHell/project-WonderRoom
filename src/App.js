@@ -173,7 +173,7 @@ export default class App {
     // this.floor.rotation.y = Math.PI;
     this.scene.add(this.floor);
 
-    new GLTFLoader().setPath("fbx/").load("Static-floor.glb", (gltf) => {
+    new GLTFLoader().setPath("fbx/").load("goodFloor.glb", (gltf) => {
       gltf.scene.traverse((child) => {
         if (!child.isMesh) return;
         child.receiveShadow = true;
@@ -317,8 +317,10 @@ export default class App {
   }
 
   createLights() {
-    const fillLight = new THREE.HemisphereLight("#2727ce", "#130a8e", 1.5);
+
+    const fillLight = new THREE.HemisphereLight("#b1b1b1", "#616161", 1.5);
     this.scene.add(fillLight);
+
 
     const spotLight = new THREE.SpotLight(0xffffff);
     spotLight.position.set(0, 5, 0);
@@ -337,7 +339,7 @@ export default class App {
 
     const pointLight = new THREE.PointLight(0xffffff);
     pointLight.position.set(0, 3.5, 0);
-    pointLight.intensity = 10;
+    pointLight.intensity = 20;
     pointLight.angle = Math.PI / 4;
     pointLight.castShadow = true;
     pointLight.shadow.mapSize.set(1024, 1024);
