@@ -12,7 +12,7 @@ export default class Wifi extends FbxAnimation {
       scale: 1,
       button: null,
       animation: null,
-      // fadeMaterialName: "red",
+      fadeMaterialName: "red",
     });
     console.log("WIFI initialisé");
   }
