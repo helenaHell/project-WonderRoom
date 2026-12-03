@@ -73,7 +73,7 @@ export default class FbxAnimation {
           ) {
             continue;
           }
-
+          material.metalness = 0.3;
           this.fadeMaterial = material;
           this.originalMaterialColor = material.color.clone();
 

@@ -173,6 +173,15 @@ export default class App {
         if (!child.isMesh) return;
         child.receiveShadow = true;
 
+        const materials = Array.isArray(child.material)
+          ? child.material
+          : [child.material];
+
+        for (const material of materials) {
+          if (!material.isMeshStandardMaterial) continue;
+          material.metalness = 0.3;
+
+        }
         // Optionnel : teinter avec la couleur du thème (?color=...).
         // Supprime cette ligne pour garder les matériaux de Blender.
         // child.material.color.set(this.theme.floor);
@@ -330,18 +339,35 @@ export default class App {
   }
 
   createLights() {
-    const ambient = new THREE.HemisphereLight("#fff5e8", "#7e94aa", "1.7");
-    const sunlight = new THREE.DirectionalLight("#ffe9cf", 1.8);
-    sunlight.position.set(-3, 7, 5);
-    sunlight.castShadow = true;
-    sunlight.shadow.mapSize.set(1024, 1024);
-    sunlight.shadow.camera.left = -4;
-    sunlight.shadow.camera.right = 4;
-    sunlight.shadow.camera.top = 4;
-    sunlight.shadow.camera.bottom = -4;
-    sunlight.shadow.radius = 4;
-    sunlight.shadow.intensity = 0.45;
-    this.scene.add(ambient, sunlight);
+    const spotLight = new THREE.SpotLight(0xffffff);
+    spotLight.position.set(0, 5, 0);
+    spotLight.intensity = 50;
+    spotLight.angle = Math.PI / 4.5;
+    spotLight.castShadow = true;
+    spotLight.shadow.mapSize.set(1024, 1024);
+    spotLight.shadow.camera.near = 0.1;
+    spotLight.shadow.camera.far = 20;
+    spotLight.shadow.bias = -0.0001;
+    spotLight.shadow.radius = 2;
+    spotLight.shadow.normalBias = 0.02;
+    spotLight.target.position.set(0, 0, 0);
+    this.scene.add(spotLight);
+    this.scene.add(spotLight.target);
+
+            const pointLight = new THREE.PointLight(0xffffff);
+    pointLight.position.set(0, 3.5, 0);
+    pointLight.intensity = 10;
+    pointLight.angle = Math.PI / 4;
+    pointLight.castShadow = true;
+    pointLight.shadow.mapSize.set(1024, 1024);
+    pointLight.shadow.camera.near = 0.1;
+    pointLight.shadow.camera.far = 20;
+    pointLight.shadow.bias = -0.0001;
+    pointLight.shadow.radius = 3;
+    pointLight.shadow.normalBias = 0.02;
+    //spotLight.target.position.set(0, 0, 0);
+    this.scene.add(pointLight);
+    //this.scene.add(spotLight.target);
   }
 
   createControls() {
