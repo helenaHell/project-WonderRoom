@@ -93,7 +93,7 @@ export default class App {
         x: -0.6,
         z: 0.8,
         y: 0,
-        file: "anim_carte.glb",
+        file: "smiley.glb",
         scale: 1,
       },
 
