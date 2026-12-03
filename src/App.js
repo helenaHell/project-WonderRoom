@@ -24,7 +24,8 @@ export default class App {
     this.createStations();
     this.createFloor();
     this.createButtons();
-    this.btnLoader();
+    // this.btnLoader();
+    this.createSwitches(); //remplace btnLoader
     this.createAnimations();
     this.createRemoteControl();
     this.lastFrame = performance.now();
@@ -114,6 +115,9 @@ export default class App {
         y: 2,
         file: "Buggs.glb",
         scale: 1,
+        switchFile: "BTN/switchGreen.glb",
+        // switchPosition: { x: 0, y: 19, z: 4 },
+        // switchColor: "#7ec96a",
       },
 
       {
@@ -353,9 +357,9 @@ export default class App {
 
   setupEvents() {
     // par sécurité, enlever les anciens écouteurs d'événements avant d'en ajouter de nouveaux.
-    for (const station of this.stations) {
-      station.button.removeEventListener("button-click", this.onButtonClick);
-    }
+    // for (const station of this.stations) {
+    //   station.button.removeEventListener("button-click", this.onButtonClick);
+    // }
 
     this.onResize = this.resize.bind(this);
     window.addEventListener("resize", this.onResize);
@@ -461,36 +465,63 @@ export default class App {
     this.renderer.domElement.remove();
   }
 
-  btnLoader() {
-    new GLTFLoader().load(
-      "fbx/switchBTN.glb",
-      (gltf) => {
-        const model = gltf.scene;
-        model.scale.setScalar(10);
-        // Le matériau s'applique sur chaque mesh, pas sur la scène.
-        model.traverse((child) => {
-          if (!child.isMesh) return;
-          child.material = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
-          child.castShadow = true;
-          child.receiveShadow = true;
-        });
-        this.scene.add(model);
-        this.switchBtn = new BtnClass({
-          model,
-          mode: "toggle", // reste enfoncé après un clic, remonte au clic suivant
-          color: "#00ff00",
-          camera: this.camera,
-          domElement: this.renderer.domElement,
-        });
+  // BTN LOADER : Station 2 GREEN
+  // btnLoader() {
+  //   new GLTFLoader().load(
+  //     "fbx/BTN/switchGreen.glb",
+  //     (gltf) => {
+  //       const model = gltf.scene;
 
-        // on remplace le bouton green de la station 2 par le switch
-        this.stations[2].button.dispose();
-        this.stations[2].button = this.switchBtn;
-        this.setupEvents(); // réinitialiser les écouteurs d'événements pour le nouveau bouton
-      },
-      undefined,
-      (error) => console.error(`Erreur de chargement switchBTN.glb`, error),
-    );
+  //       model.scale.setScalar(1);
+
+  //       // Le matériau s'applique sur chaque mesh, pas sur la scène.
+  //       model.traverse((child) => {
+  //         if (!child.isMesh) return;
+  //         child.castShadow = true;
+  //         child.receiveShadow = true;
+  //       });
+  //       this.scene.add(model);
+  //       this.switchBtn = new BtnClass({
+  //         model,
+  //         mode: "toggle", // reste enfoncé après un clic, remonte au clic suivant
+  //         // color: "#00ff00",
+  //         camera: this.camera,
+  //         domElement: this.renderer.domElement,
+  //       });
+
+  //       // on remplace le bouton green de la station 2 par le switch
+  //       this.stations[2].button.dispose();
+  //       this.stations[2].button = this.switchBtn;
+  //       this.setupEvents(); // réinitialiser les écouteurs d'événements pour le nouveau bouton
+  //     },
+  //     undefined,
+  //     (error) => console.error(`Erreur de chargement switchBTN.glb`, error),
+  //   );
+  // }
+  createSwitches() {
+    // Chaque station qui a un switchFile remplace son bouton carré par un switch.
+    for (const station of this.stations) {
+      if (!station.switchFile) continue;
+
+      BtnClass.load({
+        file: station.switchFile,
+        position: station.switchPosition,
+        color: station.switchColor,
+        camera: this.camera,
+        domElement: this.renderer.domElement,
+      }).then((switchBtn) => this.replaceButton(station, switchBtn));
+    }
+  }
+
+  replaceButton(station, switchBtn) {
+    // On retire l'ancien bouton carré…
+    station.button.removeEventListener("button-click", this.onButtonClick);
+    station.button.dispose();
+
+    // … et on branche le switch à sa place, avec le même écouteur.
+    this.scene.add(switchBtn.model);
+    station.button = switchBtn;
+    station.button.addEventListener("button-click", this.onButtonClick);
   }
 
   /*gltfModelLoader(path, scale) {
