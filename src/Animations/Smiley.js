@@ -8,7 +8,7 @@ export default class Smiley extends FbxAnimation {
       x: 0,
       z: 0,
       y: 0,
-      file: "smiley2.glb",
+      file: "smiley.glb",
       scale: 1,
       button: null,
       animation: null,
