@@ -8,7 +8,7 @@ export default class Buggs extends FbxAnimation {
       x: 0,
       z: 0,
       y: 0,
-      file: "Buggs.glb",
+      file: "Green.glb",
       scale: 1,
       button: null,
       animation: null,
