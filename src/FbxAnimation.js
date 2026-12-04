@@ -36,14 +36,17 @@ function addSaturationControl(material) {
     previous?.call(material, shader, renderer);
     shader.uniforms.uSaturation = uniform;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uSaturation;")
+      .replace(
+        "#include <common>",
+        "#include <common>\nuniform float uSaturation;",
+      )
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
 float fadeMax = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
 float fadeMin = min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b);
 vec3 fadeGray = vec3((fadeMax + fadeMin) * 0.5);
-diffuseColor.rgb = mix(fadeGray, diffuseColor.rgb, uSaturation);`
+diffuseColor.rgb = mix(fadeGray, diffuseColor.rgb, uSaturation);`,
       );
   };
   const previousKey = material.customProgramCacheKey.bind(material);
@@ -61,6 +64,7 @@ export default class FbxAnimation {
     z = 0,
     scale = 1,
     fadeMaterialName = null,
+    sounds = null,
   }) {
     this.group = new THREE.Group();
     this.group.position.set(x, 0, z);
@@ -76,6 +80,10 @@ export default class FbxAnimation {
           : [fadeMaterialName],
     );
     this.fadeMaterials = [];
+
+    this.sounds = sounds;
+    this.cues = []; // [{ time: secondes, sound: "nom", volume }]
+    this.lastTime = 0;
 
     // Choix du loader selon l'extension : .glb/.gltf ou .fbx.
     const isGltf = /\.(glb|gltf)$/i.test(file);
@@ -109,10 +117,17 @@ export default class FbxAnimation {
           originalColor.getHSL(hsl);
           const mutedColor = new THREE.Color().setHSL(hsl.h, 0, hsl.l);
           // Matériau texturé : la couleur est blanche, il faut désaturer l'image elle-même.
-          const saturation = material.map ? addSaturationControl(material) : null;
+          const saturation = material.map
+            ? addSaturationControl(material)
+            : null;
           if (saturation) saturation.value = this.playing ? 1 : 0;
 
-          this.fadeMaterials.push({ material, originalColor, mutedColor, saturation });
+          this.fadeMaterials.push({
+            material,
+            originalColor,
+            mutedColor,
+            saturation,
+          });
           material.color.copy(this.playing ? originalColor : mutedColor);
         }
 
@@ -145,6 +160,20 @@ export default class FbxAnimation {
       this.onLoaded?.(object);
     });
   }
+  //SONS
+  checkCues() {
+    // Joue chaque son quand l'animation passe son moment (gère aussi la boucle).
+    if (!this.action || !this.sounds) return;
+    const time = this.action.time;
+    for (const cue of this.cues) {
+      const crossed =
+        this.lastTime <= time
+          ? cue.time > this.lastTime && cue.time <= time
+          : cue.time > this.lastTime || cue.time <= time;
+      if (crossed) this.sounds.play(cue.sound, cue);
+    }
+    this.lastTime = time;
+  }
 
   setPlaying(playing) {
     this.playing = playing;
@@ -154,11 +183,14 @@ export default class FbxAnimation {
   update(delta) {
     if (this.mixer && this.playing) {
       this.mixer.update(delta);
+      //son
+      this.checkCues();
     }
 
     const k = 1 - Math.exp(-8 * delta);
 
-    for (const { material, originalColor, mutedColor, saturation } of this.fadeMaterials) {
+    for (const { material, originalColor, mutedColor, saturation } of this
+      .fadeMaterials) {
       const target = this.playing ? originalColor : mutedColor;
       const currentColor = material.color;
       currentColor.lerp(target, k);
@@ -176,7 +208,8 @@ export default class FbxAnimation {
       if (saturation) {
         const targetSat = this.playing ? 1 : 0;
         saturation.value += (targetSat - saturation.value) * k;
-        if (Math.abs(targetSat - saturation.value) < 0.001) saturation.value = targetSat;
+        if (Math.abs(targetSat - saturation.value) < 0.001)
+          saturation.value = targetSat;
       }
     }
   }

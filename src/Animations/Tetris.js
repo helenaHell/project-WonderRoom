@@ -9,7 +9,7 @@ export default class Tetris extends FbxAnimation {
       x: 0,
       z: 0,
       y: 0,
-      file: "TetrisAnim.glb",
+      file: "Tetris.glb",
       scale: 1,
     });
 
@@ -25,6 +25,7 @@ export default class Tetris extends FbxAnimation {
   createVideos() {
     // Vidéo du jeu (pendant l'animation) et vidéo d'attente (en pause).
     this.gameplayVideo = this.createVideo("video/tetrisGameplay.mp4");
+    this.gameplayVideo.loop = false; // c'est l'animation qui décide quand elle repart
     this.idleVideo = this.createVideo("video/idle.mp4");
 
     this.gameplayTexture = this.createVideoTexture(this.gameplayVideo);
@@ -80,7 +81,14 @@ export default class Tetris extends FbxAnimation {
       if (!child.isMesh) return;
       if (child.name.includes("TetrisGamplay")) this.screen = child;
       if (child.name.startsWith("Cube0")) this.cubes.push(child);
+
+      // Faisceaux : rendu additif, ils "brillent" au lieu de se superposer.
+      if (child.material.name === "TetrisBeam") {
+        child.material.blending = THREE.AdditiveBlending;
+        child.material.depthWrite = false;
+      }
     });
+
     if (!this.screen)
       console.warn("Écran M_TetrisGamplay introuvable dans le .glb");
     if (this.screen) this.screen.material = this.screenMaterial;
@@ -114,6 +122,28 @@ export default class Tetris extends FbxAnimation {
   update(delta) {
     this.findMeshes();
     super.update(delta * this.speed);
+    this.syncVideo();
+  }
+
+  syncVideo() {
+    // 1 image Blender = 1 image vidéo : 24 images/s dans le clip, 60 dans la vidéo.
+    if (!this.playing || !this.action || !this.gameplayVideo.duration) return;
+    const expected = Math.min(
+      this.action.time / 2.5,
+      this.gameplayVideo.duration,
+    );
+
+    // Recale seulement si l'écart devient visible (évite les saccades).
+    if (Math.abs(this.gameplayVideo.currentTime - expected) > 0.1) {
+      this.gameplayVideo.currentTime = expected;
+    }
+    // Quand l'animation repart du début, relancer la vidéo terminée.
+    if (
+      this.gameplayVideo.ended &&
+      expected < this.gameplayVideo.duration - 0.1
+    ) {
+      this.playVideo(this.gameplayVideo);
+    }
   }
 
   dispose() {
