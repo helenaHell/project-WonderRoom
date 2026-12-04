@@ -13,7 +13,110 @@ import Wifi from "./Animations/Wifi.js";
 import Buggs from "./Animations/Buggs.js";
 
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-// import FloorTexture from "./FloorTexture.js";
+
+
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+
+const ColorPaletteShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    palette: {
+      value: [
+
+        "#493248",
+        "#54364C",
+        "#5F3A4F",
+        "#754256",
+        "#824758",
+        "#8F4D59",
+        "#a9575b",
+        "#B85052",
+        "#C84749",
+        "#D83F40",
+        "#E73636",
+        "#E74F39",
+        "#E7673B",
+        "#E79740",
+        "#EAA552",
+        "#EDB264",
+        "#F0C076",
+        "#f2cd88",
+        "#E9D08D",
+        "#E0D392",
+        "#ced99b",
+        "#B2CB84",
+        "#96BC6C",
+        "#7AAD54",
+        "#5D9F3C",
+        "#5DA153",
+        "#5DA46A",
+        "#5ca897",
+        "#569E94",
+        "#509491",
+        "#43808c",
+        "#426FA3",
+        "#415EB9",
+        "#404DD0",
+        "#3F3CE7",
+        "#694CE3",
+        "#935CDF",
+        "#BD6CDB",
+        "#E77CD7",
+        "#101010",
+        "#202020",
+        "#303030",
+        "#404040",
+        "#505050",
+        "#606060",
+        "#707070",
+        "#808080",
+        "#909090",
+        "#A0A0A0",
+        "#B0B0B0",
+        "#C0C0C0",
+        "#D0D0D0",
+        "#E0E0E0",
+        "#F0F0F0",
+        "#FFFFFF",
+      ].map((color) => new THREE.Color(color)),
+    },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec3 palette[55];
+    varying vec2 vUv;
+
+    void main() {
+      vec4 sourceColor = texture2D(tDiffuse, vUv);
+      vec3 closestColor = palette[0];
+      float closestDistance = dot(sourceColor.rgb - closestColor, sourceColor.rgb - closestColor);
+
+      for (int i = 1; i < 55; i++) {
+        vec3 candidate = palette[i];
+        vec3 difference = sourceColor.rgb - candidate;
+        float candidateDistance = dot(difference, difference);
+        if (candidateDistance < closestDistance) {
+          closestColor = candidate;
+          closestDistance = candidateDistance;
+        }
+      }
+
+      gl_FragColor = vec4(closestColor, sourceColor.a);
+    }
+  `,
+};
+
 
 export default class App {
   constructor() {
@@ -82,7 +185,13 @@ export default class App {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
     document.body.appendChild(this.renderer.domElement);
+
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.addPass(new ShaderPass(ColorPaletteShader));
+    this.composer.addPass(new OutputPass());
   }
+
 
   createStations() {
     // Chaque station associe un identifiant de couleur, un bouton et son animation FBX.
@@ -436,6 +545,7 @@ export default class App {
     this.camera.bottom = -halfHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
+    this.composer.setSize(width, height);
   }
 
   startAnimation() {
@@ -447,7 +557,8 @@ export default class App {
     for (const station of this.stations) station.button.update();
     // this.switchBtn?.update(); // undefined tant que le GLB n'est pas chargé
     this.updateAnimations();
-    this.renderer.render(this.scene, this.camera);
+    //this.renderer.render(this.scene, this.camera);
+    this.composer.render();
   }
 
   dispose() {
@@ -469,9 +580,11 @@ export default class App {
       child.geometry.dispose();
       child.material.dispose();
     });
-
+    this.composer.dispose();
     this.renderer.dispose();
+    
     this.renderer.domElement.remove();
+    
   }
 
   // BTN LOADER : Station 2 GREEN
