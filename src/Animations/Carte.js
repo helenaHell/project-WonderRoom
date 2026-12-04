@@ -12,7 +12,7 @@ export default class Carte extends FbxAnimation {
       scale: 1,
       button: null,
       animation: null,
-      fadeMaterialName: "",
+      fadeMaterialName: ["Material.026", "blue_light"],
     });
     console.log("Carte initialisé");
   }

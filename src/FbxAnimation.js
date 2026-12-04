@@ -43,10 +43,14 @@ export default class FbxAnimation {
     this.action = null;
     this.playing = false;
     this.disposed = false;
-    this.fadeMaterialName = fadeMaterialName;
-    this.fadeMaterial = null;
-    this.originalMaterialColor = null;
-    this.mutedMaterialColor = null;
+    this.fadeMaterialNames = new Set(
+      fadeMaterialName == null
+        ? []
+        : Array.isArray(fadeMaterialName)
+          ? fadeMaterialName
+          : [fadeMaterialName],
+    );
+    this.fadeMaterials = [];
 
     // Choix du loader selon l'extension : .glb/.gltf ou .fbx.
     const isGltf = /\.(glb|gltf)$/i.test(file);
@@ -67,26 +71,20 @@ export default class FbxAnimation {
           : [child.material];
         for (const material of materials) {
           if (
-            material.name !== this.fadeMaterialName ||
+            !this.fadeMaterialNames.has(material.name) ||
             !material.color ||
-            this.fadeMaterial
+            this.fadeMaterials.some((entry) => entry.material === material)
           ) {
             continue;
           }
           material.metalness = 0.3;
-          this.fadeMaterial = material;
-          this.originalMaterialColor = material.color.clone();
+          const originalColor = material.color.clone();
 
           const hsl = {};
-          this.originalMaterialColor.getHSL(hsl);
-          this.mutedMaterialColor = new THREE.Color().setHSL(
-            hsl.h,
-            hsl.s * 0,
-            hsl.l,
-          );
-          material.color.copy(
-            this.playing ? this.originalMaterialColor : this.mutedMaterialColor,
-          );
+          originalColor.getHSL(hsl);
+          const mutedColor = new THREE.Color().setHSL(hsl.h, 0, hsl.l);
+          this.fadeMaterials.push({ material, originalColor, mutedColor });
+          material.color.copy(this.playing ? originalColor : mutedColor);
         }
 
         /*
@@ -126,15 +124,11 @@ export default class FbxAnimation {
       this.mixer.update(delta);
     }
 
-    if (
-      this.fadeMaterial &&
-      this.originalMaterialColor &&
-      this.mutedMaterialColor
-    ) {
+    for (const { material, originalColor, mutedColor } of this.fadeMaterials) {
       const target = this.playing
-        ? this.originalMaterialColor
-        : this.mutedMaterialColor;
-      const currentColor = this.fadeMaterial.color;
+        ? originalColor
+        : mutedColor;
+      const currentColor = material.color;
       currentColor.lerp(target, 1 - Math.exp(-8 * delta));
 
       if (
