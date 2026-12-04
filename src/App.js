@@ -14,19 +14,17 @@ import Buggs from "./Animations/Buggs.js";
 
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-
 
 const ColorPaletteShader = {
   uniforms: {
     tDiffuse: { value: null },
     palette: {
       value: [
-
         "#493248",
         "#54364C",
         "#5F3A4F",
@@ -117,6 +115,29 @@ const ColorPaletteShader = {
   `,
 };
 
+// Ajoute le halo (calculé par le composer bloom) sur l'image en palette.
+const BloomMixShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    tBloom: { value: null },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform sampler2D tBloom;
+    varying vec2 vUv;
+    void main() {
+      vec4 base = texture2D(tDiffuse, vUv);
+      gl_FragColor = vec4(base.rgb + texture2D(tBloom, vUv).rgb, base.a);
+    }
+  `,
+};
 
 export default class App {
   constructor() {
@@ -186,12 +207,31 @@ export default class App {
     this.renderer.shadowMap.enabled = true;
     document.body.appendChild(this.renderer.domElement);
 
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.composer.addPass(new ShaderPass(ColorPaletteShader));
-    this.composer.addPass(new OutputPass());
-  }
+    // --- Composer BLOOM : calcule uniquement le halo, en demi-résolution. ---
+    // Il travaille sur l'image HDR, où la tête du fil dépasse 1.
+    // strength = intensité, radius = étalement, threshold = ce qui brille.
+    this.bloomComposer = new EffectComposer(this.renderer);
+    this.bloomComposer.renderToScreen = false;
+    this.bloomComposer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.02, // strength
+      0.8, // radius
+      2, // threshold
+    );
+    this.bloomComposer.addPass(this.bloomPass);
 
+    // --- Composer TOON : rendu → palette → + halo lisse → tone mapping/sortie. ---
+    this.toonComposer = new EffectComposer(this.renderer);
+    this.toonComposer.addPass(new RenderPass(this.scene, this.camera));
+    this.toonComposer.addPass(new ShaderPass(ColorPaletteShader));
+    this.bloomMixPass = new ShaderPass(BloomMixShader);
+    // Texture "halo seul" produite par UnrealBloomPass (même objet après un resize).
+    this.bloomMixPass.uniforms.tBloom.value =
+      this.bloomPass.renderTargetsHorizontal[0].texture;
+    this.toonComposer.addPass(this.bloomMixPass);
+    this.toonComposer.addPass(new OutputPass());
+  }
 
   createStations() {
     // Chaque station associe un identifiant de couleur, un bouton et son animation FBX.
@@ -426,10 +466,8 @@ export default class App {
   }
 
   createLights() {
-
     const fillLight = new THREE.HemisphereLight("#b1b1b1", "#616161", 1.5);
     this.scene.add(fillLight);
-
 
     const spotLight = new THREE.SpotLight(0xffffff);
     spotLight.position.set(0, 5, 0);
@@ -545,7 +583,10 @@ export default class App {
     this.camera.bottom = -halfHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
-    this.composer.setSize(width, height);
+    this.toonComposer.setSize(width, height);
+    // Halo en demi-résolution : c'est flou de toute façon, et deux fois moins cher.
+    this.bloomComposer.setPixelRatio(this.renderer.getPixelRatio() * 0.5);
+    this.bloomComposer.setSize(width, height);
   }
 
   startAnimation() {
@@ -558,7 +599,16 @@ export default class App {
     // this.switchBtn?.update(); // undefined tant que le GLB n'est pas chargé
     this.updateAnimations();
     //this.renderer.render(this.scene, this.camera);
-    this.composer.render();
+
+    // 1. Composer bloom. Les ombres sont reprises de l'image précédente :
+    //    inutile de les recalculer deux fois par frame.
+    const shadowAutoUpdate = this.renderer.shadowMap.autoUpdate;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.bloomComposer.render();
+    this.renderer.shadowMap.autoUpdate = shadowAutoUpdate;
+
+    // 2. Composer toon (palette + halo), affiché à l'écran.
+    this.toonComposer.render();
   }
 
   dispose() {
@@ -580,11 +630,12 @@ export default class App {
       child.geometry.dispose();
       child.material.dispose();
     });
-    this.composer.dispose();
+    this.bloomPass.dispose();
+    this.bloomComposer.dispose();
+    this.toonComposer.dispose();
     this.renderer.dispose();
-    
+
     this.renderer.domElement.remove();
-    
   }
 
   // BTN LOADER : Station 2 GREEN

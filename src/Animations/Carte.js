@@ -49,7 +49,7 @@ export default class Carte extends FbxAnimation {
       reverse: true, // passe à true si ça pousse depuis le mauvais bout
       head: 0.1, // 0 pour supprimer la tête lumineuse
       glowColor: "#ffe27a",
-      glowStrength: 3,
+      glowStrength: 8, // doit dépasser le threshold du bloom (App.js) pour briller
     });
     this.updateLight();
   }
