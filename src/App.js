@@ -104,7 +104,7 @@ export default class App {
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
       0.02, // strength
-      0.8, // radius
+      0.5, // radius
       2, // threshold
     );
     this.bloomComposer.addPass(this.bloomPass);

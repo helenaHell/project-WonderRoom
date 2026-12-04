@@ -32,6 +32,7 @@ export default class Carte extends FbxAnimation {
         "electrique.001",
         "SVGMat.013",
         "BLEU.001",
+        "x§",
       ],
     });
     console.log("Carte initialisé");
