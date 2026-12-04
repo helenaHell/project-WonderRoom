@@ -27,6 +27,31 @@ function makeToonMaterial(material) {
   });
 }
 
+// Désature la texture (map) dans le shader : uSaturation 0 = gris, 1 = couleur d'origine.
+// Même calcul de gris que mutedColor (luminosité HSL), pour que tout fade pareil.
+function addSaturationControl(material) {
+  const uniform = { value: 0 };
+  const previous = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    previous?.call(material, shader, renderer);
+    shader.uniforms.uSaturation = uniform;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uSaturation;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+float fadeMax = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+float fadeMin = min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+vec3 fadeGray = vec3((fadeMax + fadeMin) * 0.5);
+diffuseColor.rgb = mix(fadeGray, diffuseColor.rgb, uSaturation);`
+      );
+  };
+  const previousKey = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => previousKey() + "|fadeSat";
+  material.needsUpdate = true;
+  return uniform;
+}
+
 export default class FbxAnimation {
   constructor({
     file,
@@ -83,7 +108,11 @@ export default class FbxAnimation {
           const hsl = {};
           originalColor.getHSL(hsl);
           const mutedColor = new THREE.Color().setHSL(hsl.h, 0, hsl.l);
-          this.fadeMaterials.push({ material, originalColor, mutedColor });
+          // Matériau texturé : la couleur est blanche, il faut désaturer l'image elle-même.
+          const saturation = material.map ? addSaturationControl(material) : null;
+          if (saturation) saturation.value = this.playing ? 1 : 0;
+
+          this.fadeMaterials.push({ material, originalColor, mutedColor, saturation });
           material.color.copy(this.playing ? originalColor : mutedColor);
         }
 
@@ -111,6 +140,9 @@ export default class FbxAnimation {
         // Appliquer la première image évite d'afficher la pose en T avant le clic.
         this.mixer.update(0);
       }
+
+      // Point d'accroche pour les sous-classes (ex. Carte → animation du fil "light").
+      this.onLoaded?.(object);
     });
   }
 
@@ -124,12 +156,12 @@ export default class FbxAnimation {
       this.mixer.update(delta);
     }
 
-    for (const { material, originalColor, mutedColor } of this.fadeMaterials) {
-      const target = this.playing
-        ? originalColor
-        : mutedColor;
+    const k = 1 - Math.exp(-8 * delta);
+
+    for (const { material, originalColor, mutedColor, saturation } of this.fadeMaterials) {
+      const target = this.playing ? originalColor : mutedColor;
       const currentColor = material.color;
-      currentColor.lerp(target, 1 - Math.exp(-8 * delta));
+      currentColor.lerp(target, k);
 
       if (
         Math.abs(currentColor.r - target.r) +
@@ -138,6 +170,13 @@ export default class FbxAnimation {
         0.001
       ) {
         currentColor.copy(target);
+      }
+
+      // Textures : même vitesse de transition que les couleurs
+      if (saturation) {
+        const targetSat = this.playing ? 1 : 0;
+        saturation.value += (targetSat - saturation.value) * k;
+        if (Math.abs(targetSat - saturation.value) < 0.001) saturation.value = targetSat;
       }
     }
   }
