@@ -60,13 +60,13 @@ const ColorPaletteShader = {
         "#426FA3",
         "#415EB9",
         "#404DD0",
-                //color
-          "#20264F",
+        //color
+        "#20264F",
         "#252B5F",
         "#2f366f",
         "#39417F",
         "#4C579B",
-        //color 
+        //color
         "#3F3CE7",
         "#694CE3",
         "#935CDF",
@@ -561,8 +561,9 @@ export default class App {
     station.animation.setPlaying(event.detail.active);
 
     this.remoteControl.send(station.id, event.detail.active);
+    this.updateAllPlayingSound();
     //sons
-    this.sounds?.play(event.detail.active ? "switch" : "click");
+    // this.sounds?.play(event.detail.active ? "switch" : "click");
   }
 
   handleRemoteUpdate(connections) {
@@ -575,6 +576,8 @@ export default class App {
           ownConnections?.[station.id]?.position === "down";
       }
 
+      // Si la scène `station.id` maintient son bouton `this.sceneId` enfoncé,
+      // l'animation de la couleur `station.id` s'active sur notre plateforme.
       const senderCommand = this.sceneId
         ? connections[station.id]?.[this.sceneId]
         : null;
@@ -582,6 +585,8 @@ export default class App {
 
       if (station.animation) station.animation.setPlaying(shouldPlay);
     }
+
+    this.updateAllPlayingSound();
   }
 
   updateAnimations() {
@@ -720,6 +725,29 @@ export default class App {
     station.button.addEventListener("button-click", this.onButtonClick);
   }
 
+  updateAllPlayingSound() {
+    const count = this.stations.filter((s) => s.animation?.playing).length;
+    console.log(`Animations en cours : ${count}/6`);
+    // La boucle joue seulement quand les 6 animations tournent en même temps.
+    // const allPlaying = this.stations.every(
+    //   (station) => station.animation?.playing,
+    // );
+
+    // A EFFACERRR
+    const allPlaying =
+      this.stations.filter((s) => s.animation?.playing).length >= 1;
+    ///////////////////
+
+    if (allPlaying && !this.allPlayingSound) {
+      this.allPlayingSound = this.sounds.play("buggsLoop", {
+        loop: true,
+        volume: 0.5,
+      });
+    } else if (!allPlaying && this.allPlayingSound) {
+      this.allPlayingSound.stop();
+      this.allPlayingSound = null;
+    }
+  }
   /*gltfModelLoader(path, scale) {
     // load() est asynchrone : le modèle n'existe que dans le callback.
     new GLTFLoader().load(

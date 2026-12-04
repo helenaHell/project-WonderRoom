@@ -25,20 +25,20 @@ export default class Buggs extends FbxAnimation {
     console.log("Buggs initialisé");
   }
 
-  setPlaying(playing) {
-    if (playing === this.playing) return; // évite de relancer le son en double
-    super.setPlaying(playing);
-    console.log("Buggs playing:", playing);
+  // setPlaying(playing) {
+  //   if (playing === this.playing) return; // évite de relancer le son en double
+  //   super.setPlaying(playing);
+  //   console.log("Buggs playing:", playing);
 
-    if (playing) {
-      this.loopSound = this.sounds?.play("bugLoop", {
-        loop: true,
-        volume: 1,
-      });
-    } else {
-      this.loopSound?.stop();
-    }
-  }
+  //   if (playing) {
+  //     this.loopSound = this.sounds?.play("bugLoop", {
+  //       loop: true,
+  //       volume: 1,
+  //     });
+  //   } else {
+  //     this.loopSound?.stop();
+  //   }
+  // }
 
   scaleUp() {
     this.group.traverse((child) => {
