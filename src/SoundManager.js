@@ -13,11 +13,9 @@ export default class SoundManager {
 
   unlock() {
     // Les navigateurs bloquent le son tant que l'utilisateur n'a pas cliqué une fois.
-    const resume = () => {
-      this.listener.context.resume();
-      window.removeEventListener("pointerdown", resume);
-    };
+    const resume = () => this.listener.context.resume();
     window.addEventListener("pointerdown", resume);
+    window.addEventListener("keydown", resume);
   }
 
   load(name, file) {
@@ -25,6 +23,7 @@ export default class SoundManager {
       file,
       (buffer) => {
         this.buffers[name] = buffer;
+        console.log(`Son chargé : ${name} (sounds/${file})`);
       },
       undefined,
       () => console.error(`Son illisible ou introuvable : sounds/${file}`),
@@ -33,12 +32,19 @@ export default class SoundManager {
 
   play(name, { volume = 1, loop = false } = {}) {
     const buffer = this.buffers[name];
-    if (!buffer) return null; // pas encore chargé
+    if (!buffer) {
+      console.warn(`Son pas encore chargé : ${name}`);
+      return null;
+    }
+    // Si le navigateur a bloqué l'audio, on le relance au moment de jouer.
+    if (this.listener.context.state === "suspended")
+      this.listener.context.resume();
+
     const sound = new THREE.Audio(this.listener);
     sound.setBuffer(buffer);
     sound.setVolume(volume);
     sound.setLoop(loop);
     sound.play();
-    return sound; // pour pouvoir l'arrêter plus tard (sound.stop())
+    return sound;
   }
 }

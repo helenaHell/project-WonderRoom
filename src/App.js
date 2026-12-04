@@ -26,13 +26,14 @@ export default class App {
     this.readUrlParams();
     this.createScene();
     this.createCamera();
-    this.createSounds();
+
     this.createRenderer();
     this.createStations();
     this.createFloor();
     this.createButtons();
     // this.btnLoader();
     this.createSwitches(); //remplace btnLoader
+    this.createSounds();
     this.createAnimations();
     this.createRemoteControl();
     this.lastFrame = performance.now();
@@ -85,10 +86,7 @@ export default class App {
   //sons
   createSounds() {
     this.sounds = new SoundManager(this.camera);
-    this.sounds.load("bugLoop", "buggs-loop.mp3");
-    // this.sounds.load("switch", "switch.mp3");
-    // this.sounds.load("tetrisRotate", "tetris-rotate.mp3");
-    // this.sounds.load("tetrisLoop", "tetris-loop.mp3");
+    this.sounds.load("buggsLoop", "buggs-loop.mp3");
   }
 
   createRenderer() {
@@ -577,17 +575,11 @@ export default class App {
   }
 
   updateAllPlayingSound() {
-    const count = this.stations.filter((s) => s.animation?.playing).length;
-    console.log(`Animations en cours : ${count}/6`);
-    // La boucle joue seulement quand les 6 animations tournent en même temps.
-    // const allPlaying = this.stations.every(
-    //   (station) => station.animation?.playing,
-    // );
-
-    // A EFFACERRR
-    const allPlaying =
-      this.stations.filter((s) => s.animation?.playing).length >= 1;
-    ///////////////////
+    const allPlaying = this.stations.every(
+      (station) => station.animation?.playing,
+    );
+    // const allPlaying =
+    //   this.stations.filter((s) => s.animation?.playing).length >= 1;
 
     if (allPlaying && !this.allPlayingSound) {
       this.allPlayingSound = this.sounds.play("buggsLoop", {
