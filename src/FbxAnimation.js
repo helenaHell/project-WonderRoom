@@ -36,6 +36,7 @@ export default class FbxAnimation {
     z = 0,
     scale = 1,
     fadeMaterialName = null,
+    sounds = null,
   }) {
     this.group = new THREE.Group();
     this.group.position.set(x, 0, z);
@@ -51,6 +52,10 @@ export default class FbxAnimation {
           : [fadeMaterialName],
     );
     this.fadeMaterials = [];
+
+    this.sounds = sounds;
+    this.cues = []; // [{ time: secondes, sound: "nom", volume }]
+    this.lastTime = 0;
 
     // Choix du loader selon l'extension : .glb/.gltf ou .fbx.
     const isGltf = /\.(glb|gltf)$/i.test(file);
@@ -113,6 +118,20 @@ export default class FbxAnimation {
       }
     });
   }
+  //SONS
+  checkCues() {
+    // Joue chaque son quand l'animation passe son moment (gère aussi la boucle).
+    if (!this.action || !this.sounds) return;
+    const time = this.action.time;
+    for (const cue of this.cues) {
+      const crossed =
+        this.lastTime <= time
+          ? cue.time > this.lastTime && cue.time <= time
+          : cue.time > this.lastTime || cue.time <= time;
+      if (crossed) this.sounds.play(cue.sound, cue);
+    }
+    this.lastTime = time;
+  }
 
   setPlaying(playing) {
     this.playing = playing;
@@ -122,12 +141,12 @@ export default class FbxAnimation {
   update(delta) {
     if (this.mixer && this.playing) {
       this.mixer.update(delta);
+      //son
+      this.checkCues();
     }
 
     for (const { material, originalColor, mutedColor } of this.fadeMaterials) {
-      const target = this.playing
-        ? originalColor
-        : mutedColor;
+      const target = this.playing ? originalColor : mutedColor;
       const currentColor = material.color;
       currentColor.lerp(target, 1 - Math.exp(-8 * delta));
 

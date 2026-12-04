@@ -4,6 +4,7 @@ import Button3D from "./Button3D.js";
 import FbxAnimation from "./FbxAnimation.js";
 import RemoteControl from "./RemoteControl.js";
 import BtnClass from "./BtnClass.js";
+import SoundManager from "./SoundManager.js";
 //ANIMATIONS
 import Cables from "./Animations/Cables.js";
 import Carte from "./Animations/Carte.js";
@@ -20,6 +21,7 @@ export default class App {
     this.readUrlParams();
     this.createScene();
     this.createCamera();
+    this.createSounds();
     this.createRenderer();
     this.createStations();
     this.createFloor();
@@ -75,6 +77,14 @@ export default class App {
     this.camera.position.set(8, 9, 8);
     this.camera.lookAt(0, 0, 0);
   }
+  //sons
+  createSounds() {
+    this.sounds = new SoundManager(this.camera);
+    this.sounds.load("bugLoop", "buggs-loop.mp3");
+    // this.sounds.load("switch", "switch.mp3");
+    // this.sounds.load("tetrisRotate", "tetris-rotate.mp3");
+    // this.sounds.load("tetrisLoop", "tetris-loop.mp3");
+  }
 
   createRenderer() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -104,7 +114,7 @@ export default class App {
         x: 0,
         z: 0,
         y: 0,
-        // file: "TetrisAnim.glb",
+        file: "Tetris.glb",
         scale: 1,
         switchFile: "BTN/switchPink.glb",
       },
@@ -246,6 +256,7 @@ export default class App {
           x: this.stations[i].x,
           z: this.stations[i].z,
           scale: this.stations[i].scale,
+          sounds: this.sounds,
         });
       }
       //PINK btn
@@ -256,6 +267,7 @@ export default class App {
           x: this.stations[i].x,
           z: this.stations[i].z,
           scale: this.stations[i].scale,
+          sounds: this.sounds,
         });
       }
       //GREEN btn
@@ -266,6 +278,7 @@ export default class App {
           x: this.stations[i].x,
           z: this.stations[i].z,
           scale: this.stations[i].scale,
+          sounds: this.sounds,
         });
       }
       //BLACK btn
@@ -276,6 +289,7 @@ export default class App {
           x: this.stations[i].x,
           z: this.stations[i].z,
           scale: this.stations[i].scale,
+          sounds: this.sounds,
         });
       }
       //Blue BTN
@@ -286,6 +300,7 @@ export default class App {
           x: this.stations[i].x,
           z: this.stations[i].z,
           scale: this.stations[i].scale,
+          sounds: this.sounds,
         });
       }
       // red BTN
@@ -296,6 +311,7 @@ export default class App {
           x: this.stations[i].x,
           z: this.stations[i].z,
           scale: this.stations[i].scale,
+          sounds: this.sounds,
         });
       }
 
@@ -317,10 +333,8 @@ export default class App {
   }
 
   createLights() {
-
     const fillLight = new THREE.HemisphereLight("#b1b1b1", "#616161", 1.5);
     this.scene.add(fillLight);
-
 
     const spotLight = new THREE.SpotLight(0xffffff);
     spotLight.position.set(0, 5, 0);
@@ -391,6 +405,8 @@ export default class App {
     station.animation.setPlaying(event.detail.active);
 
     this.remoteControl.send(station.id, event.detail.active);
+    //sons
+    this.sounds?.play(event.detail.active ? "switch" : "click");
   }
 
   handleRemoteUpdate(connections) {
@@ -403,8 +419,6 @@ export default class App {
           ownConnections?.[station.id]?.position === "down";
       }
 
-      // Si la scène `station.id` maintient son bouton `this.sceneId` enfoncé,
-      // l'animation de la couleur `station.id` s'active sur notre plateforme.
       const senderCommand = this.sceneId
         ? connections[station.id]?.[this.sceneId]
         : null;
