@@ -59,6 +59,13 @@ const ColorPaletteShader = {
         "#426FA3",
         "#415EB9",
         "#404DD0",
+                //color
+          "#20264F",
+        "#252B5F",
+        "#2f366f",
+        "#39417F",
+        "#4C579B",
+        //color 
         "#3F3CE7",
         "#694CE3",
         "#935CDF",
