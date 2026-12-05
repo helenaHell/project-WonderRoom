@@ -389,7 +389,7 @@ export default class App {
     this.controls.enableRotate = false;
     this.controls.enablePan = false;
     this.controls.enableZoom = true;
-    this.controls.minZoom = 0.6;
+    this.controls.minZoom = 2;
     this.controls.maxZoom = 3;
     this.controls.zoomSpeed = 0.8;
     this.controls.update();

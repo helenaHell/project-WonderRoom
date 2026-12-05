@@ -8,15 +8,15 @@ import { getDatabase, ref, set, onValue } from "firebase/database";
 class FirebaseConfig {
   constructor() {
     // Configuration Firebase
-    this.config = {
-      apiKey: "AIzaSyBDVhmPQiluD-bMiW2Hvm0NgicCUjTonag",
-      authDomain: "sb-wonderroom2026.firebaseapp.com",
+this.config = {
+      apiKey: "AIzaSyCaUeYpOERJAnWfMgUXwqO6bL3-hVqc4e8",
+      authDomain: "chain-reaction-50d52.firebaseapp.com",
       databaseURL:
-        "https://sb-wonderroom2026-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "sb-wonderroom2026",
-      storageBucket: "sb-wonderroom2026.firebasestorage.app",
-      messagingSenderId: "564980298406",
-      appId: "1:564980298406:web:0106c475c6603f967bfa67",
+        "https://chain-reaction-50d52-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "chain-reaction-50d52",
+      storageBucket: "chain-reaction-50d52.firebasestorage.app",
+      messagingSenderId: "1096997571222",
+      appId: "1:1096997571222:web:c38d34d1fb5f10d003d0b7",
     };
 
     // this.config = {
